@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR経営シミュレーション</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 16px; }
+    h1, h2 { margin: 8px 0; }
+    .ceo { background: #eef2ff; padding: 12px; border-left: 4px solid #4f46e5; margin-bottom: 16px; }
+    .card { background: #f6f7f9; padding: 12px; border-radius: 8px; margin: 12px 0; }
+    label { display: block; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 8px; }
+    button { width: 100%; padding: 14px; font-size: 16px; border-radius: 10px; border: none; background: #4f46e5; color: #fff; }
+    button.secondary { background: #111827; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric { background: #fff; padding: 10px; border-radius: 8px; text-align: center; }
+    .muted { color: #6b7280; }
+  </style>
+</head>
+<body>
+  <h1>HR経営シミュレーション</h1>
+  <div id="app"></div>
+
+<script>
+let year = 1;
+const maxYear = 5;
+
+const state = {
+  profit: 100,
+  engagement: 60,
+  turnover: 10,
+  challenge: 0
+};
+
+let lastActions = [];
+
+const chapters = {
+  1: "変革の号令",
+  2: "混乱の現場",
+  3: "分岐点",
+  4: "定着か崩壊か",
+  5: "この会社の現在地"
+};
+
+const ceoTone = {
+  1: "期待している",
+  2: "不安を感じ始めている",
+  3: "判断を迫っている",
+  4: "信頼か疑念か",
+  5: "評価を下す"
+};
+
+const actions = [
+  { id: "evaluation", label: "評価制度を変更する" },
+  { id: "train_mgr", label: "管理職研修を強化する" },
+  { id: "hire", label: "採用を強化する" },
+  { id: "onboarding", label: "新入社員研修を強化する" },
+  { id: "organization", label: "組織運営を見直す" }
+];
+
+function renderSelection() {
+  const app = document.getElementById("app");
+  let html = `
+    <div class="ceo">
+      <strong>社長：</strong><br>
+      ${chapters[year]}だ。<br>
+      私は今、${ceoTone[year]}。来期に向け、どこに手を打つ？<br>
+      <span class="muted">（最大3つまで）</span>
+    </div>
+    <h2>Year ${year}</h2>
+  `;
+
+  actions.forEach(a => {
+    html += `<label><input type="checkbox" value="${a.id}"> ${a.label}</label>`;
+  });
+
+  html += `<button onclick="submitActions()">社長に提案する</button>`;
+  app.innerHTML = html;
+}
+
+function applyLastYearEffects() {
+  lastActions.forEach(a => {
+    if (a === "evaluation") { state.challenge += 10; state.engagement += 3; }
+    if (a === "train_mgr") { state.engagement += 2; }
+  });
+}
+
+function submitActions() {
+  const checked = [...document.querySelectorAll('input:checked')].map(i => i.value);
+  if (checked.length > 3) { alert("最大3つまでです"); return; }
+
+  applyLastYearEffects();
+
+  if (checked.includes("hire")) { state.profit += 3; state.turnover += 1; }
+
+  let event = "";
+  if (state.challenge > 20 && !checked.includes("train_mgr")) {
+    event = "挑戦は増えたが、管理職が追いついていない。現場に混乱が見られる。";
+    state.engagement -= 4;
+  }
+
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="card">
+      <strong>社長コメント</strong><br>
+      数字は嘘をつかない。${event ? "気になる点もあるな。" : "方向性は悪くない。"}
+    </div>
+    <div class="metrics">
+      <div class="metric"><strong>利益</strong><br>${state.profit}</div>
+      <div class="metric"><strong>EG</strong><br>${state.engagement}</div>
+      <div class="metric"><strong>離職率</strong><br>${state.turnover}%</div>
+    </div>
+    ${event ? `<div class="card">${event}</div>` : ""}
+    <button class="secondary" onclick="next()">次の年へ</button>
+  `;
+
+  lastActions = checked;
+}
+
+function next() {
+  year++;
+  if (year > maxYear) {
+    endGame();
+  } else {
+    renderSelection();
+  }
+}
+
+function endGame() {
+  const app = document.getElementById("app");
+  const result = state.engagement >= 55 ? "成功" : "失敗";
+  app.innerHTML = `
+    <h2>5年後の評価</h2>
+    <div class="card">
+      <strong>社長：</strong><br>
+      君の5年間の意思決定を評価しよう。<br>
+      結果は—— <strong>${result}</strong> だ。
+    </div>
+    <div class="metrics">
+      <div class="metric"><strong>利益</strong><br>${state.profit}</div>
+      <div class="metric"><strong>EG</strong><br>${state.engagement}</div>
+      <div class="metric"><strong>離職率</strong><br>${state.turnover}%</div>
+    </div>
+    <div class="card">
+      評価制度は行動を変える。だが、運用と育成が伴わなければ副作用も生む。
+    </div>
+  `;
+}
+
+renderSelection();
+</script>
+</body>
+</html>

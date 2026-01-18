@@ -1,0 +1,9 @@
+{
+  "name": "HR経営シミュレーション",
+  "short_name": "HR Sim",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": []
+}
